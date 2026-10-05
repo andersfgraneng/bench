@@ -1,0 +1,76 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+displayName: Pi
+description: The pi coding agent with my settings and AGENTS.md
+sourceUrl: https://github.com/andersfgraneng/bench
+
+kind: workload
+
+args:
+  version:
+    default: "1.0.3"
+    pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
+    description: pi-coding-agent release to install
+    buildArg: PI_VERSION
+
+provides: ["pi@${{ kit.args.version }}"]
+
+dockerfile: ./pi.dockerfile
+
+capabilities:
+  - type: com.docker.sandbox/sbx@1
+
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      runtime:
+        allow:
+          # opencode-go provider
+          - opencode.ai:443
+          # openai-codex provider, after `/login` inside the sandbox
+          - chatgpt.com:443
+          - auth.openai.com:443
+          # pi package installs and updates
+          - registry.npmjs.org:443
+          - pi.dev:443
+          # pi-web-access zero-config search and page reading
+          - mcp.exa.ai:443
+          - r.jina.ai:443
+
+  # Models on opencode.ai/zen/go use both OpenAI-compatible (Bearer) and
+  # Anthropic-compatible (x-api-key) APIs, so the key goes in both headers.
+  - type: com.docker.sandbox/credential@1
+    optional: true
+    description: OpenCode Zen / Go API key
+    config:
+      service: opencode
+      phase: runtime
+      apiKey:
+        name: OPENCODE_API_KEY
+        proxyManaged: true
+        inject:
+          - {domain: opencode.ai, header: Authorization, format: "Bearer %s"}
+          - {domain: opencode.ai, header: x-api-key, format: "%s"}
+
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        # npm does not read the proxy environment in every exec context, so
+        # runtime `pi install` / `pi update` need it in ~/.npmrc.
+        - command: 'if [ -n "${HTTP_PROXY:-}" ]; then npm config set proxy="$HTTP_PROXY" https-proxy="${HTTPS_PROXY:-$HTTP_PROXY}"; fi'
+          user: agent
+          env: [HTTP_PROXY, HTTPS_PROXY]
+          description: Point npm at the sandbox proxy
+
+  - type: com.docker.sandbox/agent-sessions@1
+    config:
+      prompt: ["-p", "{{.Prompt}}"]
+      continue: ["--continue"]
+      resume: ["--session", "{{.SessionID}}"]
+
+  # pi reads its global AGENTS.md from ~/.pi/agent; the runtime adds its
+  # sandbox guidance there next to the AGENTS.md copied in by the image.
+  - type: com.docker.sandbox/agent-context@1
+    config:
+      filename: AGENTS.md
+      directory: /home/agent/.pi/agent
+      contentFile: ./pi-context.md

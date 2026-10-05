@@ -1,0 +1,72 @@
+name: pi sbx kit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - pi/**
+      - .github/workflows/pi-kit.yml
+  workflow_dispatch:
+    inputs:
+      pi_version:
+        description: pi-coding-agent version (defaults to the latest npm release)
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pi-kit
+  cancel-in-progress: true
+
+env:
+  IMAGE: docker.io/${{ vars.DOCKERHUB_USERNAME }}/pi-kit
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Resolve pi version
+        id: pi
+        env:
+          INPUT_VERSION: ${{ inputs.pi_version }}
+        run: |
+          version="${INPUT_VERSION:-$(npm view @earendil-works/pi-coding-agent version)}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # The base image is a Docker Hardened Image; dhi.io takes Docker Hub credentials.
+      - name: Log in to dhi.io
+        uses: docker/login-action@v4
+        with:
+          registry: dhi.io
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push kit
+        env:
+          PI_VERSION: ${{ steps.pi.outputs.version }}
+        run: |
+          docker buildx build ./pi -f ./pi/pi.yaml \
+            --platform linux/amd64,linux/arm64 \
+            --build-arg version="$PI_VERSION" \
+            -t "$IMAGE:latest" \
+            -t "$IMAGE:$PI_VERSION" \
+            -t "$IMAGE:sha-${GITHUB_SHA::7}" \
+            --push
+          {
+            echo "### Published"
+            echo '```console'
+            echo "sbx run --kit $IMAGE:sha-${GITHUB_SHA::7} pi"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

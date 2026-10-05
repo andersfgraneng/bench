@@ -1,0 +1,4 @@
+\.stow-local-ignore
+pi\.yaml
+pi\.dockerfile
+pi-context\.md
