@@ -45,6 +45,9 @@
     "html": true,
   },
   "languages": {
+    "Kotlin": {
+      "language_servers": ["kotlin-lsp"],
+    },
     "Python": {
       "language_servers": [
         // Enable ty, disable basedpyright, and enable all
