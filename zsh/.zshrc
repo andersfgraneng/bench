@@ -72,6 +72,9 @@ ZSH_THEME=""
 # Add wisely, as too many plugins slow down shell startup.
 plugins=(git zsh-autosuggestions zsh-syntax-highlighting)
 
+# Custom completions (must be on fpath before oh-my-zsh runs compinit)
+fpath=("$HOME/.zsh/completions" $fpath)
+
 source "$ZSH/oh-my-zsh.sh"
 
 # User configuration
@@ -131,6 +134,8 @@ ZSH_HIGHLIGHT_STYLES[global-alias]=fg=#FFA066
 ZSH_HIGHLIGHT_STYLES[single-hyphen-option]=fg=#C0A36E #boatYellow2
 ZSH_HIGHLIGHT_STYLES[double-hyphen-option]=fg=#C0A36E
 ZSH_HIGHLIGHT_STYLES[path]=fg=#98BB6C #Green
+
+export PATH="$PATH:$HOME/bench/bin/"
 
 if [ -d "$HOME/workbench/" ]; then
     export PATH="$PATH:$HOME/workbench/bin/"

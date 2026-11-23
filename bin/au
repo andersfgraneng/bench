@@ -1,0 +1,37 @@
+#!/usr/bin/env zsh
+
+# Define subcommands with a common prefix
+cmd_openapi() {
+    local spec=$1
+    if [[ -z "$spec" ]]; then
+        echo "Usage: au openapi <path/to/openapi.json>"
+        exit 1
+    fi
+    if [[ ! -f "$spec" ]]; then
+        echo "File not found: $spec"
+        exit 1
+    fi
+
+    local abs=${spec:A}  # zsh: resolve to absolute path
+    local ext=${abs:e}   # keep extension so yaml specs work too
+
+    echo "Serving $abs on http://localhost:80"
+    docker run --rm -p 80:8080 \
+        -e SWAGGER_JSON=/tmp/openapi.${ext} \
+        -v "$abs":/tmp/openapi.${ext}:ro \
+        docker.swagger.io/swaggerapi/swagger-ui
+}
+
+# Main logic
+SUBCOMMAND=$1
+(( $# )) && shift # Move to the next argument
+
+# Check if a function with that prefix exists
+if declare -f "cmd_$SUBCOMMAND" > /dev/null; then
+    "cmd_$SUBCOMMAND" "$@"
+elif [ -z "$SUBCOMMAND" ]; then
+    echo "Please provide a subcommand"
+else
+    echo "Unknown subcommand: $SUBCOMMAND"
+    exit 1
+fi

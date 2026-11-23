@@ -1,0 +1,30 @@
+#compdef au
+
+# Subcommands are discovered from the `cmd_*` functions in the au script,
+# so new subcommands show up here without editing this file.
+_au_subcommands() {
+    local script=${commands[au]}
+    [[ -r $script ]] || return 1
+    local -a subcmds
+    subcmds=( ${(f)"$(sed -nE 's/^cmd_([A-Za-z0-9_-]+)\(\).*/\1/p' $script)"} )
+    _describe -t commands 'au subcommand' subcmds
+}
+
+_au() {
+    local curcontext=$curcontext state line
+    _arguments -C \
+        '1: :_au_subcommands' \
+        '*:: :->args'
+
+    case $state in
+        args)
+            case $line[1] in
+                openapi)
+                    _arguments '1:OpenAPI spec:_files -g "*.(json|yaml|yml)(-.)"'
+                    ;;
+            esac
+            ;;
+    esac
+}
+
+_au "$@"
