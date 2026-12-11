@@ -1,0 +1,7 @@
+# Machine-local state written by pi into ~/.pi/agent. Never commit these.
+.pi/agent/auth.json
+.pi/agent/sessions/
+.pi/agent/bin/
+.pi/agent/git/
+.pi/agent/npm/
+*.log

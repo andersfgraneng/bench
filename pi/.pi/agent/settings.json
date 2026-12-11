@@ -1,0 +1,20 @@
+{
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
+  "theme": "system",
+  "defaultThinkingLevel": "medium",
+  "quietStartup": "header",
+  "collapseChangelog": true,
+  "defaultProjectTrust": "ask",
+  "doubleEscapeAction": "tree",
+  "terminal": {
+    "showTerminalProgress": true
+  },
+  "compaction": {
+    "enabled": true
+  },
+  "retry": {
+    "enabled": true,
+    "maxRetries": 3
+  },
+  "enableAnalytics": false
+}
