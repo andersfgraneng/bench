@@ -7,7 +7,6 @@ stow ghostty
 stow jetbrains
 stow mise
 stow nvim
-stow --no-folding pi
 stow zed
 stow starship
 stow tmux
