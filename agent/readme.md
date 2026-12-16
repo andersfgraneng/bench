@@ -45,6 +45,35 @@ Leave out `tools` and `model`. Their values differ between agents, and when
 they are left out the subagent inherits them from the main agent. pi has no
 built-in subagents, so it needs a subagent extension to use these.
 
+## Sandbox kits
+
+`copilot/` and `claude/` are
+[Docker Sandboxes kits](https://github.com/docker/sandbox-kit-spec) (schema v3,
+`kind: mixin`) that add this config to the agent in an `sbx` sandbox. Both
+copy `AGENTS.md`, `skills/` and `agents/` from this directory, so build them
+with `agent/` as the build context, not their own folder:
+
+    docker buildx build --builder kit-builder agent -f agent/<kit>/<kit>.yaml \
+      --push -t <registry>/agent-<kit>-kit:1.0.0
+
+    sbx run <kit> --kit <registry>/agent-<kit>-kit:1.0.0 .
+
+Each kit installs into its own `/usr/share/agent-kit-<kit>`, so they can be
+used in the same sandbox.
+
+**Copilot**
+
+- `AGENTS.md` and `skills/` are found through `COPILOT_CUSTOM_INSTRUCTIONS_DIRS`
+  and `COPILOT_SKILLS_DIRS`, so new skills need no kit changes.
+- `agents/` is copied into `~/.copilot/agents/` when the sandbox is created.
+
+**Claude Code**
+
+- `AGENTS.md` is imported with an `@` line appended to `~/.claude/CLAUDE.md`.
+- Each skill needs an `agent-skill@1` entry in `claude/claude.yaml` (see the
+  template there). The build fails if a skill directory has none.
+- `agents/` is copied into `~/.claude/agents/` when the sandbox is created.
+
 ## Agent-specific config
 
 Config that only one agent can use goes in a directory named after that agent,
