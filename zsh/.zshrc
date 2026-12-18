@@ -140,3 +140,5 @@ export PATH="$PATH:$HOME/bench/bin/"
 if [ -d "$HOME/workbench/" ]; then
     export PATH="$PATH:$HOME/workbench/bin/"
 fi
+
+alias sbx='BUILDX_BUILDER=kit-builder sbx'

@@ -45,21 +45,21 @@ Leave out `tools` and `model`. Their values differ between agents, and when
 they are left out the subagent inherits them from the main agent. pi has no
 built-in subagents, so it needs a subagent extension to use these.
 
-## Sandbox kits
+## Sandbox kit
 
-`copilot/` and `claude/` are
-[Docker Sandboxes kits](https://github.com/docker/sandbox-kit-spec) (schema v3,
-`kind: mixin`) that add this config to the agent in an `sbx` sandbox. Both
-copy `AGENTS.md`, `skills/` and `agents/` from this directory, so build them
-with `agent/` as the build context, not their own folder:
+`agent.yaml` and `agent.dockerfile` make this directory a
+[Docker Sandboxes kit](https://github.com/docker/sandbox-kit-spec) (schema v3,
+`kind: mixin`) that adds this config to Copilot CLI or Claude Code in an `sbx`
+sandbox. `sbx` builds it when the sandbox is created; nothing is published:
 
-    docker buildx build --builder kit-builder agent -f agent/<kit>/<kit>.yaml \
-      --push -t <registry>/agent-<kit>-kit:1.0.0
+    sbx run copilot --kit ./agent .
+    sbx run claude --kit ./agent .
 
-    sbx run <kit> --kit <registry>/agent-<kit>-kit:1.0.0 .
+    # or from Git, without a checkout
+    sbx run copilot --kit "git+https://github.com/<you>/bench.git#ref=<commit>&dir=agent" .
 
-Each kit installs into its own `/usr/share/agent-kit-<kit>`, so they can be
-used in the same sandbox.
+The kit installs everything under `/usr/share/agent-kit`. Changes to
+`AGENTS.md`, `skills/` or `agents/` reach new sandboxes only.
 
 **Copilot**
 
@@ -70,9 +70,13 @@ used in the same sandbox.
 **Claude Code**
 
 - `AGENTS.md` is imported with an `@` line appended to `~/.claude/CLAUDE.md`.
-- Each skill needs an `agent-skill@1` entry in `claude/claude.yaml` (see the
+- Each skill needs an optional `agent-skill@1` entry in `agent.yaml` (see the
   template there). The build fails if a skill directory has none.
 - `agents/` is copied into `~/.claude/agents/` when the sandbox is created.
+
+To check the kit builds without `sbx`:
+
+    docker buildx build --builder kit-builder agent -f agent/agent.yaml --output type=cacheonly
 
 ## Agent-specific config
 
