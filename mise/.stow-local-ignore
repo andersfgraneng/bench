@@ -1,0 +1,7 @@
+.git
+\.stow-local-ignore
+setup.sh
+README.md
+readme.md
+mise\.yaml
+mise\.dockerfile

@@ -1,0 +1,87 @@
+# syntax=docker/sandbox-kit:3
+# yaml-language-server: $schema=https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: mise
+description: Installs mise and the tools the workspace's mise.toml lists
+sourceUrl: https://mise.jdx.dev
+licenses: [MIT]
+version: "${{ kit.args.miseVersion }}"
+
+args:
+    miseVersion:
+        default: "2026.12.10"
+        pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
+        description: mise release to install
+        buildArg: MISE_VERSION
+
+provides: ["mise@${{ kit.args.miseVersion }}"]
+
+capabilities:
+    # Where mise and the common tools download from. Add hosts for other
+    # tools with `sbx policy allow network`.
+    - type: com.docker.sandbox/network-policy@1
+      config:
+        runtime:
+            allow:
+                # mise itself, its registry and the aqua/ubi/github backends
+                - mise.jdx.dev
+                - mise-versions.jdx.dev
+                - mise-java.jdx.dev
+                - github.com
+                - api.github.com
+                - codeload.github.com
+                - "*.githubusercontent.com"
+                # node, go, rust, java, maven
+                - nodejs.org
+                - go.dev
+                - dl.google.com
+                - proxy.golang.org
+                - sum.golang.org
+                - storage.googleapis.com
+                - sh.rustup.rs
+                - static.rust-lang.org
+                - index.crates.io
+                - static.crates.io
+                - api.adoptium.net
+                - archive.apache.org
+                - dlcdn.apache.org
+                - repo.maven.apache.org
+                - repo1.maven.org
+                # npm, pipx and cargo backends
+                - registry.npmjs.org
+                - pypi.org
+                - files.pythonhosted.org
+
+    - type: com.docker.sandbox/lifecycle@1
+      config:
+        startup:
+            # A kit can only append to PATH, which would let the image's own
+            # node or python win. Prepend the shims for every bash command.
+            - description: Put mise shims first on PATH
+              user: "0"
+              command: |
+                set -e
+                f=/etc/sandbox-persistent.sh
+                touch "$f"
+                grep -qF 'mise shims' "$f" && exit 0
+                cat >> "$f" <<'EOF'
+                # mise shims
+                case ":$PATH:" in *":$HOME/.local/share/mise/shims:"*) ;; *) export PATH="$HOME/.local/share/mise/shims:$PATH" ;; esac
+                EOF
+
+            # Runs on every start so changes to mise.toml are picked up; it
+            # returns quickly when everything is installed. A failure is
+            # reported but doesn't stop the sandbox from starting.
+            - description: Install the tools in the workspace's mise.toml
+              user: agent
+              env: [WORKSPACE_DIR, HOME, HTTP_PROXY, HTTPS_PROXY, NO_PROXY, http_proxy, https_proxy, no_proxy, SSL_CERT_FILE, GITHUB_TOKEN, GH_TOKEN]
+              command: |
+                export HOME="${HOME:-/home/agent}"
+                export PATH="$HOME/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin"
+                [ -n "$WORKSPACE_DIR" ] && [ -d "$WORKSPACE_DIR" ] || exit 0
+                cd "$WORKSPACE_DIR"
+                [ -n "$(mise config ls --no-header 2>/dev/null)" ] || exit 0
+                mise --yes trust --all >/dev/null
+                mise --yes install || echo "mise: install failed; run 'mise install' in $WORKSPACE_DIR to retry" >&2
+                exit 0

@@ -3,6 +3,6 @@ go = "latest"
 java = "25"
 kotlin = { version = "latest", asset_pattern = "kotlin-compiler-*.zip", bin_path = "kotlinc/bin" }
 maven = "3.9.16"
-node = "latest"
+node = "26.15.1"
 rust = "latest"
 viteplus = "latest"
