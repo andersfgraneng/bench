@@ -45,6 +45,9 @@ Leave out `tools` and `model`. Their values differ between agents, and when
 they are left out the subagent inherits them from the main agent. pi has no
 built-in subagents, so it needs a subagent extension to use these.
 
+`AGENTS.md` tells the main agent when to delegate and names these subagents.
+If you rename or remove one, update it there too.
+
 ## Sandbox kit
 
 `agent.yaml` and `agent.dockerfile` make this directory a
