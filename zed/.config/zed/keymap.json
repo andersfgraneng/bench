@@ -11,11 +11,10 @@
   {
     "context": "vim_mode == normal",
     "bindings": {
-      "space f f": [
-        "task::Spawn",
-        { "task_name": "Television File Finder", "reveal_target": "center" },
-      ],
-      "space f g": "pane::DeploySearch",
+      "space f f": "file_finder::Toggle",
+      "space f g": "text_finder::Toggle",
+      "space f b": "tab_switcher::Toggle",
+      "space f s": "outline::Toggle",
       "space q": "pane::CloseActiveItem",
       "space g f": "editor::Format",
     },
